@@ -15,8 +15,8 @@ Requiere Android 8 (API 26) a Android 17 (API 37).
 1. Descarga el APK en el dispositivo, ábrelo y autoriza la instalación desde
    el navegador o la app desde la que descargaste el APK si Android lo pide.
 2. Abre FactuTPV Agent y concede los permisos que necesite el transporte elegido.
-3. En la app inicia la vinculación; en FactuTPV ve a **Ajustes → Impresoras →
-   Agentes → Vincular nuevo** e introduce el código de seis dígitos.
+3. Inicia sesión en la app con la cuenta de FactuTPV.
+   La vinculación del agente se completa automáticamente.
 
 La app funciona como servicio en primer plano y puede reiniciarse con el
 dispositivo; **Forzar detención**, Doze y restricciones del fabricante pueden
@@ -36,9 +36,9 @@ Abre **Terminal** (⌘-Space → "Terminal") y pega:
 curl -sSL https://cdn.jsdelivr.net/gh/ulisesbaena/factutpv-agent-releases@main/install.sh | bash
 ```
 
-El script detectará si tu Mac es Apple Silicon (M1/M2/M3/M4) o Intel,
+El script detectará si tu Mac es Apple Silicon (arm64) o Intel (amd64),
 descargará el `.pkg` adecuado, lo instalará y abrirá el panel de
-administración en el navegador. **Pedirá tu contraseña una vez**
+administración autenticado en el navegador. **Pedirá tu contraseña una vez**
 (para instalar el servicio del sistema).
 
 Antes de pedir la contraseña, compara automáticamente el SHA-256 del
@@ -46,11 +46,12 @@ paquete con el `SHA256SUMS` de la release y aborta ante cualquier
 diferencia. Esta comprobación detecta corrupción o una mezcla accidental
 de releases; no autentica por sí sola al publicador.
 
-> Si ves una advertencia de macOS "Apple no puede comprobar...", el
-> script la sortea automáticamente. Puedes verificar el binario tú
-> mismo con los checksums SHA-256 en `releases.json` de cada release.
+El instalador elimina el atributo de cuarentena del `.pkg` antes de
+instalarlo. Los paquetes no están firmados ni notarizados por Apple. Si
+macOS muestra un aviso inesperado, comprueba que descargaste el paquete de
+la release oficial y verifica su SHA-256; no desactives Gatekeeper.
 
-### 🪟 Windows 10 / 11
+### 🪟 Windows 10 / 11 (x64)
 
 Abre **PowerShell como administrador** (click derecho → "Ejecutar como
 administrador") y pega:
@@ -65,19 +66,21 @@ al instante y después en cada arranque del ordenador.
 El MSI se verifica contra `SHA256SUMS` antes de ejecutar `msiexec`. Es una
 comprobación de integridad y coherencia de release, no una firma de código.
 
-> La primera vez Windows SmartScreen puede mostrar "Windows ha protegido
-> tu PC" → click en **Más información** → **Ejecutar de todas formas**.
-> Esto desaparecerá cuando firmemos los instaladores con un
-> certificado EV (próxima release mayor).
+El MSI todavía no está firmado con certificado de código. Si Windows
+muestra una advertencia de SmartScreen, comprueba que el MSI procede de la
+[release oficial](https://github.com/ulisesbaena/factutpv-agent-releases/releases/latest)
+y verifica su SHA-256 antes de continuar. No desactives SmartScreen.
 
-### 🐧 Linux (Debian/Ubuntu/Fedora/openSUSE)
+### 🐧 Linux x64 (Debian/Ubuntu/Fedora/openSUSE)
 
 ```bash
 curl -sSL https://cdn.jsdelivr.net/gh/ulisesbaena/factutpv-agent-releases@main/install.sh | bash
 ```
 
-Detecta automáticamente `apt` / `dnf` / `zypper` y usa el paquete
-adecuado. Registra `factutpv-agent.service` en systemd.
+El instalador descarga el paquete x64 adecuado y registra
+`factutpv-agent.service` en systemd. Si descargas el paquete manualmente,
+usa `.deb` con `apt` en Debian, Ubuntu o Mint; usa `.rpm` con `dnf` en
+Fedora/RHEL o con `zypper` en openSUSE.
 
 ### 🤖 Android
 
@@ -98,47 +101,51 @@ y **no** interfieren con los clientes de producción (los one-liners de
 arriba siempre sirven el último release estable gracias a que GitHub
 omite las prereleases en la redirección `/releases/latest/`).
 
-El tag concreto cambia con cada ronda de testing — mira en la [página
-de releases](https://github.com/ulisesbaena/factutpv-agent-releases/releases)
-cuál es la prerelease más reciente (las marcadas con `Pre-release`, tipo
-`v1.1.0-stg.4`) y sustitúyelo en los comandos de abajo:
+En la [página de releases](https://github.com/ulisesbaena/factutpv-agent-releases/releases),
+localiza la prerelease de escritorio que te haya indicado el equipo de
+pruebas. Debe incluir `SHA256SUMS` y el instalador para tu sistema. Si
+los tags históricos carecen de ese fichero, pide una prerelease compatible.
+Sustituye `TAG_STG` por el tag de esa prerelease:
 
 **macOS / Linux** (Terminal):
 
 ```bash
-FACTUTPV_INSTALL_BASE="https://github.com/ulisesbaena/factutpv-agent-releases/releases/download/v1.1.0-stg.4" \
-  curl -sSL https://cdn.jsdelivr.net/gh/ulisesbaena/factutpv-agent-releases@main/install.sh | bash
+curl -sSL https://cdn.jsdelivr.net/gh/ulisesbaena/factutpv-agent-releases@main/install.sh |
+  FACTUTPV_INSTALL_BASE="https://github.com/ulisesbaena/factutpv-agent-releases/releases/download/TAG_STG" bash
 ```
 
 **Windows** (PowerShell como administrador):
 
 ```powershell
-$env:FACTUTPV_INSTALL_BASE="https://github.com/ulisesbaena/factutpv-agent-releases/releases/download/v1.1.0-stg.4"
+$env:FACTUTPV_INSTALL_BASE="https://github.com/ulisesbaena/factutpv-agent-releases/releases/download/TAG_STG"
 iwr -useb https://cdn.jsdelivr.net/gh/ulisesbaena/factutpv-agent-releases@main/install.ps1 | iex
 ```
 
 Tras instalar, el instalador pide al agente una URL bootstrap autenticada y
-abre el panel automáticamente: verás el código de 6 dígitos que emparejarás
-contra **stg.factutpv.es → Ajustes → Impresoras → Agentes → Vincular
-nuevo agente**. La URL desnuda de `localhost` responde `401 Unauthorized` por
-diseño; para reabrir el panel usa el comando autenticado que imprime el
-instalador.
+intenta abrir el panel en el navegador de ese equipo. Vincula el agente
+en [stg.factutpv.es](https://stg.factutpv.es) siguiendo los pasos de
+[escritorio](#primeros-pasos-tras-instalar).
 
 > ⚠️ No mezcles builds stg con clientes de producción. El agente stg
 > se comunica solo con `api-stg.factutpv.es`; intentar emparejarlo
 > contra `factutpv.es` no funcionará.
 
-Para volver al release de producción desde una instalación stg:
+Para volver a la release estable desde una instalación de STG:
 
 ```bash
-# macOS / Linux — desinstala + re-instala el one-liner normal
+# macOS / Linux
+unset FACTUTPV_INSTALL_BASE
 curl -sSL https://cdn.jsdelivr.net/gh/ulisesbaena/factutpv-agent-releases@main/install.sh | bash -s -- uninstall
 curl -sSL https://cdn.jsdelivr.net/gh/ulisesbaena/factutpv-agent-releases@main/install.sh | bash
 ```
 
 ```powershell
 # Windows
-iwr -useb https://cdn.jsdelivr.net/gh/ulisesbaena/factutpv-agent-releases@main/install.ps1 | iex -Args uninstall
+$u = "https://cdn.jsdelivr.net/gh/ulisesbaena/factutpv-agent-releases@main/install.ps1"
+$s = Join-Path $env:TEMP "factutpv-installer.ps1"
+Invoke-WebRequest -Uri $u -OutFile $s -UseBasicParsing
+& $s -Action uninstall
+Remove-Item Env:FACTUTPV_INSTALL_BASE -ErrorAction SilentlyContinue
 iwr -useb https://cdn.jsdelivr.net/gh/ulisesbaena/factutpv-agent-releases@main/install.ps1 | iex
 ```
 
@@ -152,11 +159,12 @@ y elige el fichero para tu plataforma:
 
 | Plataforma | Archivo | Instalación |
 | --- | --- | --- |
-| macOS Apple Silicon (M1/M2/M3/M4) | `factutpv-agent-darwin-arm64.pkg` | Doble clic → Continuar → Instalar |
+| macOS Apple Silicon (arm64) | `factutpv-agent-darwin-arm64.pkg` | Doble clic → Continuar → Instalar |
 | macOS Intel | `factutpv-agent-darwin-amd64.pkg` | Doble clic → Continuar → Instalar |
 | Windows 10/11 (x64) | `factutpv-agent-windows-amd64.msi` | Doble clic → Siguiente → Instalar |
-| Debian / Ubuntu / Mint | `factutpv-agent-linux-amd64.deb` | `sudo apt install ./archivo.deb` |
-| Fedora / RHEL / openSUSE | `factutpv-agent-linux-amd64.rpm` | `sudo dnf install ./archivo.rpm` |
+| Debian / Ubuntu / Mint (x64) | `factutpv-agent-linux-amd64.deb` | `sudo apt install ./archivo.deb` |
+| Fedora / RHEL (x64) | `factutpv-agent-linux-amd64.rpm` | `sudo dnf install ./archivo.rpm` |
+| openSUSE (x64) | `factutpv-agent-linux-amd64.rpm` | `sudo zypper install ./archivo.rpm` |
 | Android 8 (API 26) a Android 17 (API 37) | [`factutpv-agent-android.apk`](https://github.com/ulisesbaena/factutpv-agent-releases/releases/latest/download/factutpv-agent-android.apk) | Descarga directa; [pasos de instalación](#android) |
 
 Los binarios "raw" (`factutpv-agent-<os>-<arch>`) también se publican
@@ -184,9 +192,8 @@ La app requiere **Android 8.0 (API 26) o posterior** y es compatible hasta
    USB o Bluetooth cuando Android los solicite y los necesites para el uso
    previsto. USB y Bluetooth dependen del periférico y de los permisos que
    ofrezca el dispositivo.
-5. En la app, inicia la vinculación. En otra pestaña, inicia sesión en
-   [factutpv.es](https://factutpv.es), entra en **Ajustes → Impresoras →
-   Agentes → Vincular nuevo agente** e introduce el código que muestra la app.
+5. Inicia sesión en la app con la misma cuenta de FactuTPV. El agente se
+   vincula automáticamente; no hace falta introducir un código desde la web.
 
 Tras reiniciar el teléfono, la app vuelve a iniciar el agente como un
 **servicio en primer plano**; Android muestra una notificación mientras está
@@ -217,6 +224,8 @@ plataforma. No sirve para cualquier impresora instalada ni para protocolos
 propietarios de etiquetas.
 
 - **Red LAN / WiFi**: TCP:9100, Epson ePOS WebSocket y Star WebPRNT.
+- **CUPS en macOS y Linux**: cola de impresión local disponible como
+  transporte en la release v1.3.3.
 - **Android**: USB RAW/CDC, Bluetooth Classic SPP y BLE; discovery LAN/NSD.
   Android solicita permisos según el transporte y la versión del sistema; la
   combinación concreta de terminal, impresora y firmware requiere validación.
@@ -236,40 +245,44 @@ cerrada.
 
 ## Primeros pasos tras instalar
 
-1. En escritorio, el instalador obtiene del agente una URL bootstrap
-   autenticada y abre el panel automáticamente. En Android, abre la app
-   FactuTPV Agent. Ambos muestran un código de 6 dígitos. La URL desnuda de
-   `localhost` devuelve `401` por diseño.
-2. En otra pestaña ve a [factutpv.es](https://factutpv.es),
-   inicia sesión, y navega a **Ajustes → Impresoras → Agentes → Vincular nuevo**.
-3. Teclea el código de 6 dígitos y pulsa **Vincular**. El agente quedará
-   asociado a tu cuenta.
-4. En **Ajustes → Impresoras**, añade una impresora de tipo **Agente**, pulsa
-   **Descubrir impresoras**, selecciona un dispositivo compatible y ejecuta
-   una impresión de prueba.
+1. En escritorio, el instalador intenta abrir el panel local autenticado
+   en el navegador del ordenador. Si no se abre o necesitas volver a
+   entrar, sigue las indicaciones de acceso del manual enlazado abajo.
+   La dirección local sin una sesión válida devuelve `401`.
+2. En el panel local, copia el código de seis dígitos. En FactuTPV, entra en
+   **Ajustes → Impresoras → Ver agentes** y pulsa **Vincular equipo de escritorio**.
+   Escribe el código y un nombre para el ordenador, pulsa **Emparejar** y
+   comprueba que el agente figura como **Conectado**.
+3. Vuelve a **Ajustes → Impresoras** y pulsa **Añadir impresora**. Ponle un
+   nombre, selecciona **Agente** en **Método de conexión**, elige el ordenador
+   que acabas de vincular y pulsa **Descubrir impresoras**.
+4. Selecciona la impresora detectada (por ejemplo, `POS-80`) y pulsa
+   **Usar**. Se rellenarán la referencia y el transporte detectados.
+5. Comprueba el ancho de papel y configura el corte, el cajón y si debe ser
+   la impresora predeterminada. Pulsa **Crear impresora** y luego **Probar**;
+   verifica que sale papel correctamente.
+
+Consulta también el [manual oficial de FactuTPV: agente de escritorio](https://factutpv.es/manual#agente-escritorio).
 
 ---
 
 ## Troubleshooting
 
-### macOS: "no se puede abrir porque Apple no puede comprobar..."
+### macOS: aviso de seguridad del instalador
 
-Esto lo muestra macOS en **cualquier** aplicación que no esté firmada
-con un certificado de Apple Developer. Dos opciones:
+Los paquetes no están firmados ni notarizados por Apple. El instalador de
+un comando elimina el atributo de cuarentena antes de ejecutar el `.pkg`.
+Si el sistema muestra un aviso inesperado, verifica el origen oficial y el
+SHA-256 del archivo; no desactives Gatekeeper. Contacta con soporte si no
+puedes confirmar el paquete.
 
-**Opción A (recomendada)**: usa el one-liner. El script hace el
-`xattr -d com.apple.quarantine` por ti.
+### Windows: aviso de SmartScreen
 
-**Opción B**: si descargaste el `.pkg` a mano desde Finder, botón
-derecho sobre el `.pkg` → **Abrir** → sale el mismo diálogo pero
-esta vez con botón **Abrir**. La segunda vez ya no preguntará.
-
-### Windows: "Windows ha protegido tu PC"
-
-SmartScreen bloquea ejecutables sin firma EV hasta acumular
-reputación en su telemetría. Solución temporal: click en **Más
-información** → **Ejecutar de todas formas**. Solución definitiva:
-firmaremos con un cert EV la próxima release.
+El MSI todavía no tiene firma de código. Comprueba que lo has descargado
+de la [release oficial](https://github.com/ulisesbaena/factutpv-agent-releases/releases/latest)
+y verifica el SHA-256 publicado antes de continuar. No desactives
+SmartScreen; si no puedes verificar el archivo, detén la instalación y
+contacta con soporte.
 
 ### Linux: `systemctl status factutpv-agent` muestra "failed"
 
@@ -302,9 +315,10 @@ curl -sSL https://cdn.jsdelivr.net/gh/ulisesbaena/factutpv-agent-releases@main/i
 ### Windows (PowerShell admin)
 
 ```powershell
-iwr -useb https://cdn.jsdelivr.net/gh/ulisesbaena/factutpv-agent-releases@main/install.ps1 | iex
-# Y después, en la misma sesión:
-iex "iwr -useb https://cdn.jsdelivr.net/gh/ulisesbaena/factutpv-agent-releases@main/install.ps1; factutpv-uninstall"
+$u = "https://cdn.jsdelivr.net/gh/ulisesbaena/factutpv-agent-releases@main/install.ps1"
+$s = Join-Path $env:TEMP "factutpv-installer.ps1"
+Invoke-WebRequest -Uri $u -OutFile $s -UseBasicParsing
+& $s -Action uninstall
 ```
 
 O manualmente desde "Agregar o quitar programas".
