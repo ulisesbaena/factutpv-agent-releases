@@ -94,12 +94,11 @@ y sigue el recorrido corto de arriba; los pasos ampliados están en
 
 ## 🧪 Instalación **STAGING** (solo para testers)
 
-Si estás probando cambios nuevos antes de que salgan a producción, usa
-una **prerelease** pinchada a un tag concreto. Las prereleases apuntan a
-`api-stg.factutpv.es` por defecto, se emparejan con el stg del backend,
-y **no** interfieren con los clientes de producción (los one-liners de
-arriba siempre sirven el último release estable gracias a que GitHub
-omite las prereleases en la redirección `/releases/latest/`).
+Instala las prereleases en un equipo de pruebas dedicado. El servicio
+de escritorio tiene una sola instalación por equipo, y las pruebas pueden
+sustituir la instalación que usa una caja. Una prerelease de STG se vincula
+en ese entorno. El comando de instalación de la sección anterior elige
+la release estable cuando no hay una ruta de descarga configurada.
 
 En la [página de releases](https://github.com/ulisesbaena/factutpv-agent-releases/releases),
 localiza la prerelease de escritorio que te haya indicado el equipo de
@@ -130,24 +129,11 @@ en [stg.factutpv.es](https://stg.factutpv.es) siguiendo los pasos de
 > se comunica solo con `api-stg.factutpv.es`; intentar emparejarlo
 > contra `factutpv.es` no funcionará.
 
-Para volver a la release estable desde una instalación de STG:
-
-```bash
-# macOS / Linux
-unset FACTUTPV_INSTALL_BASE
-curl -sSL https://cdn.jsdelivr.net/gh/ulisesbaena/factutpv-agent-releases@main/install.sh | bash -s -- uninstall
-curl -sSL https://cdn.jsdelivr.net/gh/ulisesbaena/factutpv-agent-releases@main/install.sh | bash
-```
-
-```powershell
-# Windows
-$u = "https://cdn.jsdelivr.net/gh/ulisesbaena/factutpv-agent-releases@main/install.ps1"
-$s = Join-Path $env:TEMP "factutpv-installer.ps1"
-Invoke-WebRequest -Uri $u -OutFile $s -UseBasicParsing
-& $s -Action uninstall
-Remove-Item Env:FACTUTPV_INSTALL_BASE -ErrorAction SilentlyContinue
-iwr -useb https://cdn.jsdelivr.net/gh/ulisesbaena/factutpv-agent-releases@main/install.ps1 | iex
-```
+Si vas a reutilizar un equipo de STG para el negocio, revisa primero la
+configuración con soporte. Una reinstalación sobre el mismo equipo puede
+conservar la configuración o credenciales del agente anterior. Usa una
+sesión nueva sin `FACTUTPV_INSTALL_BASE`, confirma el destino, vuelve a
+vincular el equipo en FactuTPV y valida una impresión antes de usarlo en caja.
 
 ---
 
